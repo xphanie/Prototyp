@@ -65,8 +65,12 @@ if konflikte1:
     for konflikt in konflikte1:
         st.error(konflikt['kalendertag'])
 
-    vorschlaege = logik.generiere_alternativeVorschlaege(zrVon1, zrBis1, konflikte1)
+    vorschlaege = logik.generiere_alternativeVorschlaege(zrVon1, zrBis1, konflikte1, mitarbeiterId)
     st.write(vorschlaege)
+
+    for vorschlag in vorschlaege.alternativvorschlaege:
+        st.write(f"Alternativvorschlag: {vorschlag.von} bis {vorschlag.bis}")
+        #st.write(f"Begründung: {vorschlag.begruendung}")
 else: 
     st.success("Es bestehen keine Konflikte im Zeitraum 1")
 
