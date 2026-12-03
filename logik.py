@@ -1,6 +1,8 @@
-from datetime import timedelta
+from datetime import date, timedelta
 import sqlite3 
-from openai import OpenAI
+import json
+from pydantic import BaseModel
+from ollama import chat
 
 # Quelle https://www.python-lernen.de/sqlite-vorgehensweise.htm, abgerufen am 21.11.2026
 # Quelle https://www.python-lernen.de/sqlite-insert-into-datensatz-speichern.htm, abgerufen am 21.11.2026
@@ -235,6 +237,16 @@ def lade_mitarbeiternamen() -> list:
     verbindung.close()
     return ergebnis
 
+# Anzahl der Mitarbeiter pro Hof aus Datenbank
+def lade_AnzahlMitarbeitendeProHof(orgaEinheit):
+    verbindung = sqlite3.connect("urlaubsplanung.db")
+    zeiger = verbindung.cursor()
+    zeiger.execute("SELECT COUNT(*) FROM mitarbeiter WHERE orgaEinheit = ?", (orgaEinheit,))
+    ergebnis = zeiger.fetchone()[0]
+    print(ergebnis)
+    verbindung.close()
+    return ergebnis
+
 # MitarbeiterId aus Datenbank
 def lade_mitarbeiterId(name):
     verbindung = sqlite3.connect("urlaubsplanung.db")
@@ -427,37 +439,109 @@ def pruefe_konflikte(von, bis, mitarbeiterId):
     return konflikte
 
 
-    ### Vorschlag Alternativzeitraum mittels KI ###
+def berechne_alternativeZeitraeume(von, bis, mitarbeiterId):
+    alternativeZeitraeume = []
+    dauer = (bis - von).days + 1
 
-   
+    # Suche nach Alternativen in zunehmendem Abstand
+    for abstand in range(1, 366):
 
-def generiere_alternativeVorschlaege(von, bis, konfliktTage):
-    client = OpenAI(
-        base_url="http://localhost:11434/v1/",
-        api_key="ollama"
-    )
+        # Zeitraum vor und nach dem Wunschzeitraum
+        alternativen = [
+            # Nach dem Wunschzeitraum
+            (bis + timedelta(days=abstand),
+             bis + timedelta(days=abstand + dauer - 1)),
 
-    prompt = f"""Du bist ein KI-Assistent für die Jahresurlaubsplanung im Folgejahr und 
-                unterstützt den Urlaubsplanenden bei seiner Entscheidung.
-                        
-                Das Fahrpersonal hat den Wunsch im Zeitraum von {von} bis {bis} Urlaub zu nehmen, 
-                leider kann dies nicht genehmigt werden, weil es an folgenden Tagen Konflikte gibt: {konfliktTage}. 
+            # Vor dem Wunschzeitraum
+            (von - timedelta(days=abstand + dauer - 1),
+             von - timedelta(days=abstand))
+        ]
 
-                Bitte beachte folgende Regeln:
-                1. Liste alle Konflikte übersichtlich auf
-                2. Der vorgeschlagene Alternativzeitraum darf keine genannten Konflikttage {konfliktTage} enthalten.
-                3. Die Alternative muss nah am Wunschzeitraum liegen
+        for alternativeVon, alternativeBis in alternativen:
 
-                Antworte kurz und knapp
-                """
+            # Nur innerhalb des Jahres 2027 suchen
+            if (alternativeVon < date(2027, 1, 1) or alternativeBis > date(2027, 12, 31)):
+                continue
+
+            # Tatsächliche Konfliktprüfung über die Datenbank
+            konflikte = pruefe_konflikte(alternativeVon,alternativeBis,mitarbeiterId)
+
+            if not konflikte:
+                alternativeZeitraeume.append((alternativeVon, alternativeBis))
+
+            # Nur zwei Alternativen zurückgeben
+            if len(alternativeZeitraeume) == 2:
+                return alternativeZeitraeume
+
+    return alternativeZeitraeume
+
+
+### Vorschlag Alternativzeitraum mittels KI ###
+
+# Quelle https://ollama.com/blog/structured-outputs, abgerufen am 30.11.2026
+
+def generiere_alternativeVorschlaege(von, bis, konfliktTage, mitarbeiterId):
+    alternativeZeitraeume = berechne_alternativeZeitraeume(von, bis, mitarbeiterId)
     
-    antwort = client.chat.completions.create(
-        model = "llama3.2",
+    prompt = f"""
+    Du bist ein KI-Assistent für die Jahresurlaubsplanung im Folgejahr des Fahrpersonals und 
+    unterstützt den Urlaubsplaner bei der Konfliktlösung.
+
+    Der gewünschte Urlaubszeitraum des Fahrpersonals ist:
+    Von: {von}
+    Bis: {bis}
+
+    Folgende Konflikttage wurden vom System festgestellt:
+    {konfliktTage}
+
+    Bereits berechnete Alternativzeiträume, die keine Konflikte aufweisen, sind:
+    {alternativeZeitraeume}
+
+    Deine Aufgaben:
+    1. Fasse die Konflikte übersichtlich zusammen.
+    2. Begründe, warum der gewünschte Zeitraum problematisch ist.
+    3. Es wurden alternative Zeiträume berechnet, die keine Konflikte aufweisen. Gib zwei davon unverändert aus.
+    4. Erfinde keine eigenen Alternativzeiträume, sondern nutze nur die berechneten.
+    5. Gib die Alternativzeiträume in der Form "YYYY-MM-DD bis YYYY-MM-DD" aus.
+    6. Gib die Begründung in einem Satz aus.
+    """
+
+    response = chat(
+        model="llama3.2",
         messages=[
             {
                 "role": "user",
                 "content": prompt
-            }]
+            }
+        ],
+        format=Urlaubsanalyse.model_json_schema()
     )
 
-    return antwort.choices[0].message.content
+    # JSON validieren und in Pydantic-Objekt umwandeln
+    ergebnis = Urlaubsanalyse.model_validate_json(
+        response.message.content
+    )
+
+    ergebnis.konflikte = [
+        str(konflikt["kalendertag"])
+        for konflikt in konfliktTage
+    ]
+
+     # Python-Ergebnisse übernehmen
+    ergebnis.alternativvorschlaege = [
+        Alternativvorschlag(von=start, bis=ende)
+        for start, ende in alternativeZeitraeume
+    ]
+
+    return ergebnis
+
+class Alternativvorschlag(BaseModel):
+    von: date
+    bis: date
+
+class Urlaubsanalyse(BaseModel):
+    analyse: str
+    konflikte: list[str]
+    begruendung: str
+    alternativvorschlaege: list[Alternativvorschlag]
+   

@@ -24,11 +24,11 @@ if rolle == "Fahrpersonal":
     pg.run()
 
 elif rolle == "Urlaubsplanender":
-    startseiteF = st.Page("pages/fahrpersonal_startseite.py", title="Startseite")
+    startseiteU = st.Page("pages/urlaubsplaner_dashboard.py", title="Dashboard")
     antrag1 = st.Page("pages/fahrpersonal_antrag1.py", title="Änderungsantrag1")
     antrag2 = st.Page("pages/fahrpersonal_antrag2.py", title="Änderungsantrag2")
     antrag3 = st.Page("pages/fahrpersonal_antrag3.py", title="Änderungsantrag3")
-    pg = st.navigation([startseiteF, antrag1, antrag2, antrag3])
+    pg = st.navigation([startseiteU, antrag1, antrag2, antrag3])
     pg.run()
 
 
