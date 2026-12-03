@@ -476,16 +476,18 @@ def berechne_alternativeZeitraeume(von, bis, mitarbeiterId):
     return alternativeZeitraeume
 
 
-### Vorschlag Alternativzeitraum mittels KI ###
-
-# Quelle https://ollama.com/blog/structured-outputs, abgerufen am 30.11.2026
+# Vorschlag Alternativzeitraum mittels KI
+# Quelle https://ollama.com/blog/structured-outputs mit dem Abschnitt zu Python, abgerufen am 30.11.2026
+# Quelle für lange und dynamische Prompts https://de.linkedin.com/pulse/complete-beginners-guide-prompt-engineering-kasireddy-vzlbc?tl=de, abgerufen am 30.11.2026
 
 def generiere_alternativeVorschlaege(von, bis, konfliktTage, mitarbeiterId):
     alternativeZeitraeume = berechne_alternativeZeitraeume(von, bis, mitarbeiterId)
+
+    # Print-Ausgabe des Inhaltes der KonfliktTage
+    print(konfliktTage)
     
-    prompt = f"""
-    Du bist ein KI-Assistent für die Jahresurlaubsplanung im Folgejahr des Fahrpersonals und 
-    unterstützt den Urlaubsplaner bei der Konfliktlösung.
+    prompt = f"""Du bist ein KI-gestützte Entscheidungsunterstützung für die Jahresurlaubsplanung im Folgejahr des Fahrpersonals 
+    und unterstützt den Urlaubsplanenden bei der Konfliktlösung.
 
     Der gewünschte Urlaubszeitraum des Fahrpersonals ist:
     Von: {von}
@@ -497,51 +499,35 @@ def generiere_alternativeVorschlaege(von, bis, konfliktTage, mitarbeiterId):
     Bereits berechnete Alternativzeiträume, die keine Konflikte aufweisen, sind:
     {alternativeZeitraeume}
 
-    Deine Aufgaben:
-    1. Fasse die Konflikte übersichtlich zusammen.
-    2. Begründe, warum der gewünschte Zeitraum problematisch ist.
-    3. Es wurden alternative Zeiträume berechnet, die keine Konflikte aufweisen. Gib zwei davon unverändert aus.
-    4. Erfinde keine eigenen Alternativzeiträume, sondern nutze nur die berechneten.
-    5. Gib die Alternativzeiträume in der Form "YYYY-MM-DD bis YYYY-MM-DD" aus.
-    6. Gib die Begründung in einem Satz aus.
+    Bitte beachte dabei folgendes:
+    - Gib alle Konflikttage mit Datum übersichtlich an.
+    - Nenne den Grund, warum der gewünschte Zeitraum des Fahrpersonals problematisch ist.
+    - Gib die Begründung in einem Satz aus.
+    - Es wurden alternative Zeiträume berechnet, die keine Konflikte aufweisen. Gib maximal zwei davon aus, ohne sie zu verändern.
+    - Gib die Alternativzeiträume in der Form "YYYY-MM-DD bis YYYY-MM-DD" aus.
     """
 
+    class Alternativvorschlag(BaseModel):
+        von: date
+        bis: date
+
+    class Urlaubsanalyse(BaseModel):
+        konflikte: list[str]
+        begruendung: str
+        alternativvorschlaege: list[Alternativvorschlag]
+
     response = chat(
-        model="llama3.2",
         messages=[
             {
                 "role": "user",
                 "content": prompt
             }
         ],
+        model="llama3.2",
         format=Urlaubsanalyse.model_json_schema()
     )
 
-    # JSON validieren und in Pydantic-Objekt umwandeln
-    ergebnis = Urlaubsanalyse.model_validate_json(
-        response.message.content
-    )
-
-    ergebnis.konflikte = [
-        str(konflikt["kalendertag"])
-        for konflikt in konfliktTage
-    ]
-
-     # Python-Ergebnisse übernehmen
-    ergebnis.alternativvorschlaege = [
-        Alternativvorschlag(von=start, bis=ende)
-        for start, ende in alternativeZeitraeume
-    ]
+    # JSON validieren und anschließend in Pydantic-Objekt umwandeln
+    ergebnis = Urlaubsanalyse.model_validate_json(response.message.content)
 
     return ergebnis
-
-class Alternativvorschlag(BaseModel):
-    von: date
-    bis: date
-
-class Urlaubsanalyse(BaseModel):
-    analyse: str
-    konflikte: list[str]
-    begruendung: str
-    alternativvorschlaege: list[Alternativvorschlag]
-   
