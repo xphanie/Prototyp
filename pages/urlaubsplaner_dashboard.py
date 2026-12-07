@@ -22,3 +22,7 @@ c.metric("Anzahl Fahrpersonale", anzahlMitarbeitende, border=True)
 d.metric("Zeitraum", "77%", "5%", border=True)
 e.metric("Monat", "30.34 inHg", "-2 inHg", border=True)
 f.metric("Tage über Quote", "30.34 inHg", "-2 inHg", border=True)
+
+
+if st.button("Änderungswünsche bearbeiten"):
+        st.switch_page("pages/urlaubsplaner_details.py")
