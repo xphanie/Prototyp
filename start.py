@@ -24,8 +24,7 @@ if rolle == "Fahrpersonal":
 
 elif rolle == "Urlaubsplanender":
     dashboard = st.Page("pages/urlaubsplaner_dashboard.py", title="Dashboard")
-    details = st.Page("pages/urlaubsplaner_details.py", title="Details")
-    pg = st.navigation([dashboard, details])
+    pg = st.navigation([dashboard])
     pg.run()
 
 

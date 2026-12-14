@@ -66,28 +66,22 @@ def datenbank_initialisieren():
         )
     """)
 
+
     # Tabelle 5 Urlaubswunsch
     zeiger.execute("""
         CREATE TABLE IF NOT EXISTS urlaubswunsch (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             mitarbeiterId INTEGER NOT NULL,
+            antragsnummer INTEGER NOT NULL,
             partner BOOLEAN DEFAULT 0,
             schulpflichtigeKinder BOOLEAN DEFAULT 0,
             kindergartenKinder BOOLEAN DEFAULT 0,
             weitereAngaben TEXT, 
             geanderterUrlaubsteil TEXT NOT NULL,
-            wunschVon1 DATE NOT NULL,
-            wunschBis1 DATE NOT NULL,
-            prio1 INTEGER,
-            status1 TEXT NOT NULL,
-            wunschVon2 DATE,
-            wunschBis2 DATE,
-            prio2 INTEGER,
-            status2 TEXT,
-            wunschVon3 DATE,
-            wunschBis3 DATE,
-            prio3 INTEGER,
-            status3 TEXT,
+            wunschVon DATE NOT NULL,
+            wunschBis DATE NOT NULL,
+            prio INTEGER,
+            status TEXT NOT NULL,
             FOREIGN KEY (mitarbeiterId) REFERENCES mitarbeiter(id)
         )
     """)
@@ -128,10 +122,16 @@ def datenbank_initialisieren():
     # fetchone - holt 1. Wert - Quelle https://www.python-lernen.de/sqlite-datenbank-auslesen.htm?q=fetch, abgerufen am 22.11.2026
     zeiger.execute("SELECT COUNT(*) FROM mitarbeiter")
     if zeiger.fetchone()[0] == 0:
-        testMitarbeiter = [("PersonA", "A12345", "Lichtenberg", 1, 1), 
-                            ("PersonB", "B34567", "Marzahn", 1, 2), 
-                            ("PersonC", "C56789", "Weißensee", 2, 1),
-                            ("PersonD", "D78901", "Adlershof", 1, 2)]
+        testMitarbeiter = [("PersonL1", "A12345", "Lichtenberg", 1, 1),
+                            ("PersonL2", "A123451", "Lichtenberg", 1, 1),
+                            ("PersonL3", "A123452", "Lichtenberg", 1, 1),
+                            ("PersonL4", "A123453", "Lichtenberg", 1, 1),
+                            ("PersonL5", "A123454", "Lichtenberg", 1, 1),
+                            ("PersonL6", "A123455", "Lichtenberg", 1, 1),
+                            ("PersonM1", "B34567", "Marzahn", 1, 2), 
+                            ("PersonW1", "C56789", "Weißensee", 2, 1),
+                            ("PersonA1", "D78901", "Adlershof", 1, 2),
+                            ("PersonL9", "E90123", "Lichtenberg", 1, 2)]
 
         zeiger.executemany("""INSERT INTO mitarbeiter (name, danr, orgaEinheit, rollenId, quotengruppeId) VALUES (?,?,?,?,?)""", testMitarbeiter)
 
@@ -172,25 +172,30 @@ def datenbank_initialisieren():
 
     verbindung.commit()
 
-    # 5. Tabelle Urlaubswunsch
+
+   # 5. Tabelle Urlaubswunsch
     zeiger.execute("SELECT COUNT(*) FROM urlaubswunsch")
     if zeiger.fetchone()[0] == 0:
-        testUrlaubswunsch = [(2, True, True, False, "", "", "2027-05-15", "2027-05-25", "1", "genehmigt", "", "", "", "", "", "", "", ""), 
-                        (3, True, False, False, "", "", "2027-05-15", "2027-05-19", "1", "genehmigt", "", "", "", "", "", "", "", ""),]
+        testUrlaubswunsch = [(2, 1, True, True, False, "", "", "2027-05-15", "2027-05-25", "1", "genehmigt"),
+                             (2, 1, True, True, False, "", "", "2027-01-05", "2027-01-12", "2", "offen"), 
+                             (2, 1, True, True, False, "", "", "2027-02-07", "2027-02-10", "3", "offen"),
+                             (3, 1, True, True, False, "", "", "2027-05-15", "2027-05-16", "2", "offen"),  
+                        (3, 1, True, False, False, "", "", "2027-05-15", "2027-05-19", "1", "genehmigt"),]
         
-        zeiger.executemany("""INSERT INTO urlaubswunsch (mitarbeiterId, partner, schulpflichtigeKinder, kindergartenKinder, weitereAngaben,
-                                    geanderterUrlaubsteil, wunschVon1, wunschBis1, prio1, status1, wunschVon2, wunschBis2, prio2, status2,
-                                    wunschVon3, wunschBis3, prio3, status3)
-                                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", testUrlaubswunsch)
+        zeiger.executemany("""INSERT INTO urlaubswunsch (mitarbeiterId, antragsnummer, partner, schulpflichtigeKinder, kindergartenKinder, weitereAngaben,
+                                    geanderterUrlaubsteil, wunschVon, wunschBis, prio, status)
+                                    VALUES (?,?,?,?,?,?,?,?,?,?,?)""", testUrlaubswunsch)
         
     verbindung.commit()
+
+
 
     # 6. Tabelle Quotengruppe
     zeiger.execute("SELECT COUNT(*) FROM quotengruppe")
     if zeiger.fetchone()[0] == 0:
         testQuotengruppe = [('Quote1_Lichtenberg', 0.08, 0.08, 0.08, 0.08, 0.08, 0.10, 0.15, 0.15), 
                         ('Quote1_Marzahn', 0.05, 0.05, 0.05, 0.05, 0.05, 0.8, 0.12, 0.12),
-                        ('Quote1_Weissensee', 0.05, 0.05, 0.05, 0.05, 0.05, 0.8, 0.12, 0.12),
+                        ('Quote1_Weißensee', 0.05, 0.05, 0.05, 0.05, 0.05, 0.8, 0.12, 0.12),
                         ('Quote1_Adlershof', 0.08, 0.08, 0.08, 0.08, 0.08, 0.10, 0.15, 0.15)]
         
         zeiger.executemany("""INSERT INTO quotengruppe (quotengruppenName, montag, dienstag, mittwoch, donnerstag, freitag, samstag, sonntag, feiertag)
@@ -233,17 +238,7 @@ def lade_mitarbeiternamen() -> list:
     zeiger = verbindung.cursor()
     zeiger.execute("SELECT name FROM mitarbeiter ORDER BY name")
     ergebnis = [zeile[0] for zeile in zeiger.fetchall()]
-    print(ergebnis)
-    verbindung.close()
-    return ergebnis
-
-# Anzahl der Mitarbeiter pro Hof aus Datenbank
-def lade_AnzahlMitarbeitendeProHof(orgaEinheit):
-    verbindung = sqlite3.connect("urlaubsplanung.db")
-    zeiger = verbindung.cursor()
-    zeiger.execute("SELECT COUNT(*) FROM mitarbeiter WHERE orgaEinheit = ?", (orgaEinheit,))
-    ergebnis = zeiger.fetchone()[0]
-    print(ergebnis)
+    print(f"Mitarbeiternamen: {ergebnis}")
     verbindung.close()
     return ergebnis
 
@@ -253,7 +248,7 @@ def lade_mitarbeiterId(name):
     zeiger = verbindung.cursor()
     zeiger.execute("SELECT id FROM mitarbeiter WHERE name = ?", (name,))
     ergebnis = zeiger.fetchone()[0]
-    print(ergebnis)
+    print(f"MitarbeiterId: {ergebnis}")
     verbindung.close()
     return ergebnis
 
@@ -263,7 +258,7 @@ def lade_dienstausweisnummer(mitarbeiterId):
     zeiger = verbindung.cursor()
     zeiger.execute("SELECT danr FROM mitarbeiter WHERE id = ?", (mitarbeiterId,))
     ergebnis = zeiger.fetchone()[0]
-    print(ergebnis)
+    print(f"Dienstausweisnummer: {ergebnis}")
     verbindung.close()
     return ergebnis
 
@@ -273,7 +268,7 @@ def lade_organisationseinheit(mitarbeiterId):
     zeiger = verbindung.cursor()
     zeiger.execute("SELECT orgaEinheit FROM mitarbeiter WHERE id = ?", (mitarbeiterId,))
     ergebnis = zeiger.fetchone()[0]
-    print(ergebnis)
+    print(f"Organisationseinheit: {ergebnis}")
     verbindung.close()
     return ergebnis
 
@@ -283,7 +278,7 @@ def lade_grundurlaub(mitarbeiterId):
     zeiger = verbindung.cursor()
     zeiger.execute("SELECT grundurlaub FROM urlaubsanspruch WHERE mitarbeiterId = ?", (mitarbeiterId,))
     ergebnis = zeiger.fetchone()[0]
-    print(ergebnis)
+    print(f"Grundurlaub: {ergebnis}")
     verbindung.close()
     return ergebnis
 
@@ -293,7 +288,7 @@ def lade_formelurlaub(mitarbeiterId):
     zeiger = verbindung.cursor()
     zeiger.execute("SELECT formelurlaub FROM urlaubsanspruch WHERE mitarbeiterId = ?", (mitarbeiterId,))
     ergebnis = zeiger.fetchone()[0]
-    print(ergebnis)
+    print(f"Formelurlaub: {ergebnis}")
     verbindung.close()
     return ergebnis
 
@@ -303,7 +298,7 @@ def lade_nachtzusatzurlaub(mitarbeiterId):
     zeiger = verbindung.cursor()
     zeiger.execute("SELECT nachtzusatzurlaub FROM urlaubsanspruch WHERE mitarbeiterId = ?", (mitarbeiterId,))
     ergebnis = zeiger.fetchone()[0]
-    print(ergebnis)
+    print(f"Nachtzusatzurlaub: {ergebnis}")
     verbindung.close()
     return ergebnis
 
@@ -313,7 +308,7 @@ def lade_schwerbehindertenzusatzurlaub(mitarbeiterId):
     zeiger = verbindung.cursor()
     zeiger.execute("SELECT schwerbehindertenzusatzurlaub FROM urlaubsanspruch WHERE mitarbeiterId = ?", (mitarbeiterId,))
     ergebnis = zeiger.fetchone()[0]
-    print(ergebnis)
+    print(f"Schwerbehindertenzusatzurlaub: {ergebnis}")
     verbindung.close()
     return ergebnis
 
@@ -323,7 +318,7 @@ def lade_urlaubsschluesselnr(mitarbeiterId):
     zeiger = verbindung.cursor()
     zeiger.execute("SELECT urlaubsschluesselnr FROM urlaubsschluessel WHERE mitarbeiterId = ?", (mitarbeiterId,))
     ergebnis = zeiger.fetchone()[0]
-    print(ergebnis)
+    print(f"Urlaubsschluesselnr: {ergebnis}")
     verbindung.close()
     return ergebnis
 
@@ -333,7 +328,7 @@ def lade_sommerzeitraum(mitarbeiterId, jahr, sommer):
     zeiger = verbindung.cursor()
     zeiger.execute("SELECT zeitraumVon, zeitraumBis FROM urlaubsschluessel WHERE mitarbeiterId = ? AND jahr = ? AND sommer_winter = ? ", (mitarbeiterId, jahr, sommer))
     ergebnis = zeiger.fetchall()
-    print(ergebnis)
+    print(f"Sommerzeitraum: {ergebnis}")
     verbindung.close()
     return ergebnis
 
@@ -343,27 +338,97 @@ def lade_winterzeitraum(mitarbeiterId, jahr, winter):
     zeiger = verbindung.cursor()
     zeiger.execute("SELECT zeitraumVon, zeitraumBis FROM urlaubsschluessel WHERE mitarbeiterId = ? AND jahr = ? AND sommer_winter = ?", (mitarbeiterId, jahr, winter))
     ergebnis = zeiger.fetchall()
-    print(ergebnis)
+    print(f"Winterzeitraum: {ergebnis}")
+    verbindung.close()
+    return ergebnis
+
+
+# Dashboard Urlaubsplanung: Höfe / Organisationseinheiten
+def lade_Hoefe():
+    verbindung = sqlite3.connect("urlaubsplanung.db")
+    zeiger = verbindung.cursor()
+    zeiger.execute("SELECT DISTINCT orgaEinheit FROM mitarbeiter")
+    ergebnis = [zeile[0] for zeile in zeiger.fetchall()]
+    print(f"Organisationseinheiten: {ergebnis}")
+    verbindung.close()
+    return ergebnis
+
+# Dashboard Urlaubsplanung: Quotengruppe abhängig von der Auswahl des Betriebshofes / der Organisationseinheit
+def lade_Quotengruppen(orgaEinheit):
+    verbindung = sqlite3.connect("urlaubsplanung.db")
+    zeiger = verbindung.cursor()
+    zeiger.execute(f"""SELECT DISTINCT q.quotengruppenName
+                   FROM mitarbeiter m INNER JOIN quotengruppe q 
+                   ON m.quotengruppeId = q.id
+                   WHERE m.orgaEinheit = ?""", (orgaEinheit,))
+    ergebnis = ["Alle"] + [zeile[0] for zeile in zeiger.fetchall()]
+    print(f"Quotengruppen: {ergebnis}")
+    verbindung.close()
+    return ergebnis
+
+# Dashboard Urlaubsplanung: QuotengruppeId abhängig von der Auswahl der Quotengruppe
+def lade_QuotenId(quotengruppe):
+    verbindung = sqlite3.connect("urlaubsplanung.db")
+    zeiger = verbindung.cursor()
+    zeiger.execute(f"""SELECT DISTINCT id
+                   FROM quotengruppe
+                   WHERE quotengruppenName = ?""", (quotengruppe,))
+    ergebnis = zeiger.fetchone()[0]
+    print(f"QuotenId: {ergebnis}")
+    verbindung.close()
+    return ergebnis
+
+# Dashboard Urlaubsplanung: Anzahl der Mitarbeitenden pro Quotengruppe oder alle vom Betriebshof / der Organisationseinheit
+def lade_AnzahlMitarbeitendeProQuote(orgaEinheit, quotengruppe):
+    verbindung = sqlite3.connect("urlaubsplanung.db")
+    zeiger = verbindung.cursor()
+    if quotengruppe == "Alle":
+        zeiger.execute(f"""SELECT COUNT(DISTINCT id) FROM mitarbeiter WHERE orgaEinheit = ?""", (orgaEinheit,))
+    else:
+        zeiger.execute(f"""SELECT COUNT(DISTINCT m.id) 
+                       FROM mitarbeiter m INNER JOIN quotengruppe q 
+                       ON m.quotengruppeId = q.id
+                       WHERE m.orgaEinheit = ? AND q.quotengruppenName = ?""", (orgaEinheit, quotengruppe))
+    ergebnis = zeiger.fetchone()[0]
+    print(f"Anzahl Mitarbeitende: {ergebnis}")
+    verbindung.close()
+    return ergebnis
+
+# Dashboard Urlaubsplanung: Ermittlung Prozentwert pro Quotengruppe
+def lade_ProzentwertProQuote(quotengruppe, wochentag):
+    verbindung = sqlite3.connect("urlaubsplanung.db")
+    zeiger = verbindung.cursor()
+    zeiger.execute(f"""SELECT {wochentag} FROM quotengruppe WHERE quotengruppenName = ?""", (quotengruppe,))
+    ergebnis = zeiger.fetchone()[0]
+    print(f"Prozentwert: {ergebnis}")
     verbindung.close()
     return ergebnis
 
 
 ### Konflikterkennung am Beispiel der Mindestbesetzung / Quotenköpfe ###
 
-# Ermitteln der Mitarbeiteranzahl und der Prozentzahl pro Quotengrupe
+# Ermitteln der Mitarbeiteranzahl und der Prozentzahl pro Quotengrupe (Tag und MitarbeiterId)
 def ermittlung_quote_mitarbeiteranzahl_prozent(kalendertag, mitarbeiterId):
     verbindung = sqlite3.connect("urlaubsplanung.db")
-    zeiger = verbindung.cursor()
+    zeiger = verbindung.cursor() #1
+
+    print("WERT:", repr(mitarbeiterId))
+    print("TYP:", type(mitarbeiterId))
+    print("IST NONE:", mitarbeiterId is None)
+
+    print("ALS INTEGER:", int(mitarbeiterId))
+
+
     zeiger.execute(f"""SELECT q.id, q.quotengruppenName, COUNT(m.id), q.{ermittlung_wochentag_feiertag(kalendertag)}
                     FROM mitarbeiter m JOIN quotengruppe q
                     ON m.quotengruppeId = q.id
-                    WHERE q.id = (
+                    WHERE q.id = ( 
                         SELECT quotengruppeId
                         FROM mitarbeiter
                         WHERE id = ?)
                     GROUP BY q.id """, (mitarbeiterId,))
     ergebnis = zeiger.fetchall()
-    print(ergebnis)
+    print(f"Ergebnis: {ergebnis}")
     verbindung.close()
     return ergebnis
 
@@ -377,23 +442,24 @@ def ermittlung_wochentag_feiertag(kalendertag):
     # Quelle weekday https://www.python-lernen.de/python-modul-datetime.htm?q=weekday, abgerufen am 24.11.2026
     # montag = 0, dienstag = 1, ...
     wochentage = ["montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag"]
+    print(f"DATUM {kalendertag} und TAG {wochentage[kalendertag.weekday()]}")
     return wochentage[kalendertag.weekday()]
 
-# Maximale Urlaubstage
+
+# # Maximale Urlaubstage
 def ermittlung_anzahlUrlaubstage(quotenId, kalendertag):
     verbindung = sqlite3.connect("urlaubsplanung.db")
     zeiger = verbindung.cursor()
     zeiger.execute("""SELECT COUNT(*) 
                 FROM urlaubswunsch u JOIN mitarbeiter m
                 ON u.mitarbeiterId = m.id
-                WHERE m.quotengruppeId = ? AND (
-                ((? BETWEEN wunschVon1 AND wunschBis1) AND status1 = 'genehmigt') OR
-                ((? BETWEEN wunschVon2 AND wunschBis2) AND status2 = 'genehmigt') OR
-                ((? BETWEEN wunschVon3 AND wunschBis3) AND status3 = 'genehmigt'))""", (quotenId, kalendertag, kalendertag, kalendertag))
+                WHERE m.quotengruppeId = ? AND ? BETWEEN u.wunschVon AND u.wunschBis AND u.status = 'genehmigt' """, (quotenId, kalendertag))
     ergebnis = zeiger.fetchone()[0]
     print(ergebnis)
     verbindung.close()
     return ergebnis
+
+
 
 # Berechnung Quotenköpfe, die Maximum in den Urlaub gehen dürfen
 def berechnung_quotenkoepfe(anzahlMitarbeiter, prozent):
@@ -412,6 +478,7 @@ def pruefe_konflikte(von, bis, mitarbeiterId):
     while kalendertag <= bis:
 
         ergebnis = ermittlung_quote_mitarbeiteranzahl_prozent(kalendertag, mitarbeiterId)
+        print(f"ERGEBNIS {ergebnis} UND Kalendertag {kalendertag} und MitarbeiterId {mitarbeiterId}")
 
         # Ergebnisse der SQL Abfrage für jede einzelne Quotengruppe mit Anzahl und Prozent
         for teilergebnis in ergebnis:
@@ -426,7 +493,11 @@ def pruefe_konflikte(von, bis, mitarbeiterId):
             # Ermittlung der Urlaubstage innerhalb der Quotengruppe
             anzahlUrlaubstageGenehmigt = ermittlung_anzahlUrlaubstage(quotenId, kalendertag)
 
+            print("Kapazität:", quotenkoepfe)
+            print("Genehmigte Urlaube:", anzahlUrlaubstageGenehmigt)
+
             if quotenkoepfe < anzahlUrlaubstageGenehmigt:
+                print("KONFLIKT ERKANNT!")
                 konflikte.append({
                     "quotenId": quotenId,
                     "quotenName": quotenName,
@@ -434,11 +505,12 @@ def pruefe_konflikte(von, bis, mitarbeiterId):
                     "genehmigteUrlaube": anzahlUrlaubstageGenehmigt,
                     "kalendertag": kalendertag,
                     "konflikt": "Konflikt"
-            })  
-        kalendertag += timedelta(days=1)  
+            })
+        kalendertag += timedelta(days=1)
+    print("Aktuelle Konfliktliste:", konflikte)    
     return konflikte
 
-
+# Alternative Zeiträume berechnen, die keine Konflikte aufweisen (maximal 2 Alternativen aus Vergangenheit und Zukunft)
 def berechne_alternativeZeitraeume(von, bis, mitarbeiterId):
     alternativeZeitraeume = []
     dauer = (bis - von).days + 1
@@ -476,17 +548,115 @@ def berechne_alternativeZeitraeume(von, bis, mitarbeiterId):
     return alternativeZeitraeume
 
 
+# Dashboard Urlaubsplanung: Ermittlung der Urlaubsdaten für die Tabelle / Kalender
+def ermittle_urlaubsplanung(zeitraum, quotengruppe, quotengruppeId, anzahlMitarbeitende):
+    tabellenDaten = []
+    for datum in zeitraum:
+        kalendertag = datum.date()
+
+        # Wochentag und Feiertag ermitteln
+        wochentag_feiertag = ermittlung_wochentag_feiertag(kalendertag)
+
+        prozent = lade_ProzentwertProQuote(quotengruppe, wochentag_feiertag)
+
+        # Quote berechnen
+        quote = berechnung_quotenkoepfe(anzahlMitarbeitende, prozent)
+
+        # Genehmigte Urlaube ermitteln
+        anzahlUrlaubstageGenehmigt = ermittlung_anzahlUrlaubstage(quotengruppeId, kalendertag)
+        print(f"Kalendertag: {kalendertag}, Quotegruppe: {quotengruppe}, QuotenId: {quotengruppeId}, Genehmigte Urlaube: {anzahlUrlaubstageGenehmigt}")
+
+        reserve = quote - anzahlUrlaubstageGenehmigt
+
+        # Quelle Badge-Farbe https://docs.streamlit.io/develop/api-reference/data/st.table, abgerufen am 12.12.2026
+        status = (
+            ":green-badge[Verfügbar]" if reserve > 0 else ":yellow-badge[Voll]" if reserve == 0 else ":red-badge[Überschritten]"
+        )
+
+        tabellenDaten.append([
+            kalendertag,
+            f"{anzahlUrlaubstageGenehmigt}/{quote}",
+            reserve,
+            status
+        ])
+
+    return tabellenDaten
+
+
+def ermittle_offeneAenderungswuensche(quotengruppeId):
+    verbindung = sqlite3.connect("urlaubsplanung.db")
+    zeiger = verbindung.cursor()
+    zeiger.execute(f"""SELECT m.danr, m.name, m.orgaEinheit, u.id, u.antragsnummer, u.partner, u.schulpflichtigeKinder, u.kindergartenKinder, 
+                    u.weitereAngaben, u.geanderterUrlaubsteil, u.wunschVon, u.wunschBis, u.prio, u.mitarbeiterId
+                    FROM urlaubswunsch u JOIN mitarbeiter m
+                    ON u.mitarbeiterId = m.id
+                    WHERE m.quotengruppeId = ? AND u.status = 'offen'""", (quotengruppeId,))
+    ergebnis = zeiger.fetchall()
+    print(f"Offene Änderungswünsche: {ergebnis}")
+    verbindung.close()
+
+    offene_wuensche = []
+    for datensatz in ergebnis:
+
+        (danr, name, orgaEinheit, wunschId, antragsnummer, partner, schulpflichtigeKinder, kindergartenKinder, weitereAngaben, geanderterUrlaubsteil,
+         wunschVon, wunschBis, prio, mitarbeiterId) = datensatz
+
+        # Umwandlung in Dateformat
+        wunschVon = date.fromisoformat(wunschVon)
+        wunschBis = date.fromisoformat(wunschBis)
+
+        konflikte = pruefe_konflikte(wunschVon, wunschBis, mitarbeiterId)
+        if konflikte: pruefung = "Konflikt"
+        else: pruefung = "Möglich"
+
+        offene_wuensche.append((danr, name, orgaEinheit, wunschId, antragsnummer, partner, schulpflichtigeKinder, kindergartenKinder, weitereAngaben,
+                                geanderterUrlaubsteil, wunschVon, wunschBis, prio, mitarbeiterId, pruefung))
+    return offene_wuensche
+
+
+def ermittle_AnzahlOffeneAenderungswünsche(quotengruppeId):
+    verbindung = sqlite3.connect("urlaubsplanung.db")
+    zeiger = verbindung.cursor()
+    zeiger.execute(f"""SELECT COUNT(*) 
+                    FROM urlaubswunsch u JOIN mitarbeiter m
+                    ON u.mitarbeiterId = m.id
+                    WHERE m.quotengruppeId = ? AND u.status = 'offen'""", (quotengruppeId,))
+    ergebnis = zeiger.fetchone()[0]
+    print(f"Anzahl offene Änderungswünsche: {ergebnis} und QuotengruppenId: {quotengruppeId}")
+    verbindung.close()
+    return ergebnis
+
+def ermittle_AnzahlGenehmigteAenderungswünsche(quotengruppeId):
+    verbindung = sqlite3.connect("urlaubsplanung.db")
+    zeiger = verbindung.cursor()
+    zeiger.execute(f"""SELECT COUNT(*) 
+                    FROM urlaubswunsch u JOIN mitarbeiter m
+                    ON u.mitarbeiterId = m.id
+                    WHERE m.quotengruppeId = ? AND u.status = 'genehmigt'""", (quotengruppeId,))
+    ergebnis = zeiger.fetchone()[0]
+    print(f"Anzahl genehmigte Änderungswünsche: {ergebnis} und QuotengruppenId: {quotengruppeId}")
+    verbindung.close()
+    return ergebnis
+
+def aktualisiere_antrag(wunschId, status):
+    verbindung = sqlite3.connect("urlaubsplanung.db")
+    zeiger = verbindung.cursor()
+    zeiger.execute("""UPDATE urlaubswunsch SET status = ? WHERE id = ?""", (status, int(wunschId)))
+    verbindung.commit()
+    verbindung.close()
+
 # Vorschlag Alternativzeitraum mittels KI
-# Quelle https://ollama.com/blog/structured-outputs mit dem Abschnitt zu Python, abgerufen am 30.11.2026
+# Quelle https://ollama.com/blog/structured-outputs#python mit dem Abschnitt zu Python, abgerufen am 30.11.2026
+# Quelle https://docs.ollama.com/capabilities/structured-outputs#python-2, abgerufen am 10.12.2026
 # Quelle für lange und dynamische Prompts https://de.linkedin.com/pulse/complete-beginners-guide-prompt-engineering-kasireddy-vzlbc?tl=de, abgerufen am 30.11.2026
 
 def generiere_alternativeVorschlaege(von, bis, konfliktTage, mitarbeiterId):
     alternativeZeitraeume = berechne_alternativeZeitraeume(von, bis, mitarbeiterId)
 
-    # Print-Ausgabe des Inhaltes der KonfliktTage
-    print(konfliktTage)
-    
-    prompt = f"""Du bist ein KI-gestützte Entscheidungsunterstützung für die Jahresurlaubsplanung im Folgejahr des Fahrpersonals 
+    print(f"Von {von} bis {bis} - Konflikttage {konfliktTage} - Alternativzeiträume {alternativeZeitraeume}")
+
+    # Prompt
+    prompt = f"""Du bist eine KI-gestützte Entscheidungsunterstützung für die Jahresurlaubsplanung im Folgejahr des Fahrpersonals 
     und unterstützt den Urlaubsplanenden bei der Konfliktlösung.
 
     Der gewünschte Urlaubszeitraum des Fahrpersonals ist:
@@ -507,6 +677,7 @@ def generiere_alternativeVorschlaege(von, bis, konfliktTage, mitarbeiterId):
     - Gib die Alternativzeiträume in der Form "YYYY-MM-DD bis YYYY-MM-DD" aus.
     """
 
+    # Vorgabe Struktur JSON-Format
     class Alternativvorschlag(BaseModel):
         von: date
         bis: date
@@ -516,6 +687,7 @@ def generiere_alternativeVorschlaege(von, bis, konfliktTage, mitarbeiterId):
         begruendung: str
         alternativvorschlaege: list[Alternativvorschlag]
 
+    # Chat-Aufruf an Ollama API mit dem Prompt und der Vorgabe des JSON-Formats
     response = chat(
         messages=[
             {
@@ -523,7 +695,7 @@ def generiere_alternativeVorschlaege(von, bis, konfliktTage, mitarbeiterId):
                 "content": prompt
             }
         ],
-        model="llama3.2",
+        model="llama3.1", #"qwen3.5:9b",
         format=Urlaubsanalyse.model_json_schema()
     )
 
