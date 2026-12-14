@@ -3,21 +3,23 @@ import logik
 
 # Quelle Session State https://docs.streamlit.io/develop/api-reference/caching-and-state/st.session_state, abgerufen am 20.11.2026
 # Quelle Textelemente https://docs.streamlit.io/develop/api-reference/text, abgerufen am 20.11.2026
-# Quelle Seiten wechseln https://docs.streamlit.io/develop/api-reference/navigation/st.switch_page, abgerufen am 20.11.2026
-# Quelle Auswahlbox https://docs.streamlit.io/develop/api-reference/widgets/st.selectbox, abgerufen am 21.11.2026
-# Quelle Pills (Ja/Nein) https://docs.streamlit.io/develop/api-reference/widgets/st.pills, abgerufen am 21.11.2026
+# Quelle text_input https://docs.streamlit.io/develop/api-reference/widgets/st.text_input, abgerufen am 21.11.2026
+# Quelle radio https://docs.streamlit.io/develop/api-reference/widgets/st.radio, abgerufen am 21.11.2026
+# Quelle pills (Ja/Nein) https://docs.streamlit.io/develop/api-reference/widgets/st.pills, abgerufen am 21.11.2026
 # Quelle Layout in Spalten darstellen https://docs.streamlit.io/develop/api-reference/layout/st.columns, abgerufen am 21.11.2026
+# Quelle Seiten wechseln https://docs.streamlit.io/develop/api-reference/navigation/st.switch_page, abgerufen am 20.11.2026
 
 
-
-rolle = st.session_state["rollen_auswahl"]
+# Aufruf der aktuellen Sitzungsdaten, die in der 1. Seite des Änderungsantrages notwendig sind
+###rolle = st.session_state["rollen_auswahl"] nicht mehr benötigt
 mitarbeiterName = st.session_state["mitarbeiterName"]
 mitarbeiterId = st.session_state["mitarbeiterId"]
-print(f"ID {mitarbeiterId} und NAME {mitarbeiterName}")
+print(f"ID {mitarbeiterId} und Mitarbeitername {mitarbeiterName}")
 
+# Untertitel der 1. Seite des Änderungsantrages
 st.subheader("Änderungsantrag")
 
-# Felder zur Person werden automatisch befüllt
+# Autmatische Befüllung der Felder zur Person (Name, Dienstausweisnummer, Organisationseinheit)
 name = st.text_input("Name:", value = mitarbeiterName, disabled = True)
 
 danr = logik.lade_dienstausweisnummer(mitarbeiterId)
@@ -48,7 +50,9 @@ print(kitakinder)
 # Weitere soziale Aspekte
 weiteres = st.text_input("Weitere Angaben:")
 
-# Abbrechen oder 2. Seite des Änderungsantrages
+# Buttons mittels Spalten nebeneinander darstellen 
+# Button "Abbrechen" wechselt zurück zur Übersicht
+# Button "Weiter" wechselt zur 2. Seite des Änderungsantrages
 spalte1, spalte2 = st.columns(2)
 
 with spalte1:

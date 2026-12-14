@@ -7,13 +7,12 @@ import streamlit as st # Quelle https://streamlit.io, abgerufen am 20.11.2026
 
 # Seitenleiste für die Rollenauswahl
 st.sidebar.title("Rollenauswahl")
-# Rolle
 rolle = st.sidebar.radio("Wähle deine Rolle:", ["Fahrpersonal", "Urlaubsplanender"], key="rollen_auswahl")
 
 # Datenbank initialisieren (neue Tabellen, neue Testdaten)
 logik.datenbank_initialisieren()
 
-
+# Darstellung der Ansichten abhängig der gewählten Rolle Fahrpersonal oder Urlaubsplanender
 if rolle == "Fahrpersonal":
     uebersicht = st.Page("pages/fahrpersonal_uebersicht.py", title="Übersicht")
     antrag1 = st.Page("pages/fahrpersonal_antrag1.py", title="Änderungsantrag1")

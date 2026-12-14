@@ -112,18 +112,21 @@ if auswahl.selection.rows:
                         st.write(f"{vorschlag.von} bis {vorschlag.bis}")
 
 
-                if st.button("Genehmigen"):
+                if st.button("Genehmigen", key="Genehmigen_Konflikt"):
                         logik.aktualisiere_antrag(antrag["WunschID"], "genehmigt")
-                if st.button("Ablehnen"):
+                if st.button("Ablehnen", key="Ablehnen_Konflikt"):
                         logik.aktualisiere_antrag(antrag["WunschID"], "abgelehnt")
-                if st.button(f"KI-Vorschlag übernehmen: {vorschlag.von} bis {vorschlag.bis}", key=f"vorschlag_{i}"):
-                        st.session_state["ausgewaehlter_zeitraum"] = vorschlag
+
+                # Quelle For-Schleife mit Enumerate https://www.python-lernen.de/for-schleife.htm, abgerufen am 14.12.2026
+                for i, vorschlag in enumerate(analyse.alternativvorschlaege):
+                        if st.button(f"KI-Vorschlag übernehmen: {vorschlag.von} bis {vorschlag.bis}", key=f"vorschlag_{i}"):
+                                st.session_state["ausgewaehlter_zeitraum"] = vorschlag
 
 
         else: st.success("Es gibt keine Konflikte")
                 
-        if st.button("Genehmigen"):
+        if st.button("Genehmigen", key="Genehmigen"):
                 logik.aktualisiere_antrag(antrag["WunschID"], "genehmigt")
-        if st.button("Ablehnen"):
+        if st.button("Ablehnen", key="Ablehnen"):
                 logik.aktualisiere_antrag(antrag["WunschID"], "abgelehnt")
 
